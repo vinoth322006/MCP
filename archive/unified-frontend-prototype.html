@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified AI + MCP Chat</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- LEFT SIDEBAR: MCP SERVERS -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>MCP Servers</h2>
+                <button class="btn-icon" id="add-server-btn" title="Add MCP Server">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="mcp-servers-list" class="servers-list">
+                <div class="empty-state">
+                    <p>No MCP servers connected</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <!-- TOP TOOLBAR -->
+            <header class="toolbar">
+                <div class="toolbar-left">
+                    <div class="toolbar-group">
+                        <label>Model</label>
+                        <select id="model-select" class="select-control">
+                            <option value="">Select a model...</option>
+                        </select>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <label>Use Tools</label>
+                        <div class="toggle-switch" id="use-tools-toggle">
+                            <input type="checkbox" id="use-tools-checkbox">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </div>
+
+                    <div class="toolbar-group flex-grow">
+                        <label>Enabled MCP Servers</label>
+                        <select id="enabled-servers-select" class="select-control" multiple disabled>
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+
+                <button id="settings-btn" class="btn-secondary">
+                    ⚙️ Settings
+                </button>
+            </header>
+
+            <!-- CHAT AREA -->
+            <div class="chat-container">
+                <div id="chat-area" class="chat-area">
+                    <div class="chat-welcome">
+                        <div class="welcome-icon">🤖</div>
+                        <h1>Unified AI + MCP Chat</h1>
+                        <p>Configure your LLM API to get started</p>
+                    </div>
+                </div>
+
+                <!-- STATUS MESSAGE -->
+                <div id="status-message" class="status-message">
+                    <div class="status-badge">ℹ️</div>
+                    <span>Click ⚙️ Settings to configure your LLM API key</span>
+                </div>
+            </div>
+
+            <!-- INPUT AREA -->
+            <div class="input-section">
+                <div class="message-input-wrapper">
+                    <textarea 
+                        id="message-input" 
+                        class="message-input" 
+                        placeholder="Ask me anything... (Shift+Enter for new line)" 
+                        disabled>
+                    </textarea>
+                    <button id="send-btn" class="btn-primary btn-send" disabled>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M16.6915026,12.4744748 L3.50612381,13.2599618 C3.19218622,13.2599618 3.03521743,13.4170592 3.03521743,13.5741566 L1.15159189,20.0151496 C0.8376543,20.8006365 0.99,21.89 1.77946707,22.52 C2.41,22.99 3.50612381,23.1 4.13399899,22.8429026 L21.714504,14.0454487 C22.6563168,13.5741566 23.1272231,12.6315722 22.9702544,11.6889879 L4.13399899,1.16850835 C3.34915502,0.9 2.40734225,0.9 1.77946707,1.4273461 C0.994623095,2.06424471 0.837654327,3.0068291 1.15159189,3.95941347 L3.03521743,10.4 C3.03521743,10.5570974 3.34915502,10.714194 3.50612381,10.714194 L16.6915026,11.4996809 C16.6915026,11.4996809 17.1624089,11.4996809 17.1624089,11.0283888 L17.1624089,12.3710812 C17.1624089,12.5281786 17.1624089,12.4744748 16.6915026,12.4744748 Z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>LLM Settings</h2>
+                <button class="btn-close" data-modal="settings-modal">×</button>
+            </div>
+            <form id="settings-form" class="form">
+                <div class="form-group">
+                    <label for="provider-select">Provider</label>
+                    <select id="provider-select" class="select-control" required>
+                        <option value="anthropic">Anthropic (Claude)</option>
+                        <option value="openai">OpenAI (GPT)</option>
+                        <option value="gemini">Google Gemini</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="settings-model-select">Model</label>
+                    <select id="settings-model-select" class="select-control" required>
+                        <!-- Populated based on provider -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="api-key-input">API Key</label>
+                    <input 
+                        type="password" 
+                        id="api-key-input" 
+                        class="input-control"
+                        placeholder="Paste your API key here..."
+                        required>
+                    <small>Your API key is stored only in your session and never sent to our servers.</small>
+                </div>
+
+                <div id="auth-error" class="alert alert-error" style="display: none;"></div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary" id="verify-btn">
+                        Verify & Connect
+                    </button>
+                    <button type="button" class="btn-secondary" data-modal="settings-modal">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD MCP SERVER MODAL -->
+    <div id="mcp-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add MCP Server</h2>
+                <button class="btn-close" data-modal="mcp-modal">×</button>
+            </div>
+            <form id="mcp-form" class="form">
+                <div class="form-group">
+                    <label for="mcp-name">Server Name</label>
+                    <input 
+                        type="text" 
+                        id="mcp-name" 
+                        class="input-control"
+                        placeholder="e.g., unstop, files, github"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="mcp-type">Type</label>
+                    <select id="mcp-type" class="select-control" required>
+                        <option value="stdio">Stdio (Local)</option>
+                        <option value="http">HTTP/SSE (Remote)</option>
+                    </select>
+                </div>
+
+                <!-- STDIO FIELDS -->
+                <div id="stdio-fields" class="fields-group">
+                    <div class="form-group">
+                        <label for="mcp-command">Command</label>
+                        <input 
+                            type="text" 
+                            id="mcp-command" 
+                            class="input-control"
+                            placeholder="e.g., uv, python, node"
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mcp-args">Arguments (JSON array)</label>
+                        <textarea 
+                            id="mcp-args" 
+                            class="input-control"
+                            placeholder='["run", "server.py"]'
+                            rows="3"
+                            required></textarea>
+                    </div>
+                </div>
+
+                <!-- HTTP FIELDS -->
+                <div id="http-fields" class="fields-group" style="display: none;">
+                    <div class="form-group">
+                        <label for="mcp-url">Server URL</label>
+                        <input 
+                            type="url" 
+                            id="mcp-url" 
+                            class="input-control"
+                            placeholder="https://..."
+                            required>
+                    </div>
+                </div>
+
+                <div id="mcp-error" class="alert alert-error" style="display: none;"></div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">
+                        Connect Server
+                    </button>
+                    <button type="button" class="btn-secondary" data-modal="mcp-modal">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL OVERLAY -->
+    <div id="modal-overlay" class="modal-overlay"></div>
+
+    <!-- SCRIPTS -->
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/mcp.js"></script>
+    <script src="../js/chat.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/main.js"></script>
+</body>
+</html>

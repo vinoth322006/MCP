@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unified AI + MCP Chat</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="chat-container">
+        <!-- ============ SIDEBAR: MCP MANAGEMENT ============ -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>MCP Servers</h2>
+                <button class="btn-primary btn-small" onclick="openMCPModal()">
+                    + Add Server
+                </button>
+            </div>
+            <div id="mcp-list" class="sidebar-content">
+                <div class="empty-state">No MCP servers connected yet</div>
+            </div>
+        </div>
+
+        <!-- ============ MAIN CONTENT ============ -->
+        <div class="main-content">
+            <!-- TOOLBAR -->
+            <div class="toolbar">
+                <div class="toolbar-item">
+                    <label class="toolbar-label">Model</label>
+                    <select id="model-select" class="select-input">
+                        <option value="">Select a model...</option>
+                    </select>
+                </div>
+
+                <div class="toolbar-item">
+                    <label class="toolbar-label">Use Tools</label>
+                    <div class="toggle" id="use-tools-toggle" onclick="toggleTools()"></div>
+                </div>
+
+                <div class="toolbar-item flex-grow">
+                    <label class="toolbar-label">Enabled MCP Servers</label>
+                    <select id="enabled-servers-select" class="select-input" multiple disabled>
+                        <option>No servers connected</option>
+                    </select>
+                </div>
+
+                <button class="btn-secondary btn-icon" onclick="openSettingsModal()" title="Settings">
+                    ⚙️ Settings
+                </button>
+            </div>
+
+            <!-- CHAT AREA -->
+            <div class="chat-area" id="chat-area">
+                <div class="welcome-message">
+                    <h3>👋 Welcome to Unified AI + MCP Chat</h3>
+                    <p>Click <strong>⚙️ Settings</strong> to configure your LLM API key and get started.</p>
+                    <p style="font-size: 12px; opacity: 0.6;">
+                        You can use AI chat immediately, or add MCP servers for extra capabilities.
+                    </p>
+                </div>
+            </div>
+
+            <!-- INPUT AREA -->
+            <div class="input-area">
+                <div id="auth-status"></div>
+                <div class="input-wrapper">
+                    <textarea 
+                        id="message-input" 
+                        class="message-textarea"
+                        placeholder="Ask me anything... (Shift+Enter for new line)"
+                        disabled>
+                    </textarea>
+                    <button class="btn-primary btn-send" id="send-btn" onclick="sendMessage()" disabled>
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ SETTINGS MODAL ============ -->
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>LLM Configuration</h2>
+                <button class="btn-close" onclick="closeSettingsModal()">✕</button>
+            </div>
+            
+            <form onsubmit="verifyAuth(event)" class="modal-form">
+                <div class="form-group">
+                    <label for="provider-select">Provider</label>
+                    <select id="provider-select" class="form-input" onchange="updateModels()" required>
+                        <option value="anthropic">Anthropic (Claude)</option>
+                        <option value="openai">OpenAI (GPT)</option>
+                        <option value="gemini">Google Gemini</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="settings-model-select">Model</label>
+                    <select id="settings-model-select" class="form-input" required>
+                        <option>Loading models...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="api-key-input">API Key</label>
+                    <input 
+                        type="password" 
+                        id="api-key-input" 
+                        class="form-input"
+                        placeholder="Paste your API key here..."
+                        required>
+                    <small style="opacity: 0.6;">Your key is never stored permanently.</small>
+                </div>
+
+                <div id="auth-error" class="alert alert-error" style="display: none;"></div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Verify & Connect</button>
+                    <button type="button" class="btn-secondary" onclick="closeSettingsModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ MCP ADD MODAL ============ -->
+    <div class="modal" id="mcp-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add MCP Server</h2>
+                <button class="btn-close" onclick="closeMCPModal()">✕</button>
+            </div>
+
+            <form onsubmit="connectMCPServer(event)" class="modal-form">
+                <div class="form-group">
+                    <label for="mcp-name">Server Name</label>
+                    <input 
+                        type="text" 
+                        id="mcp-name" 
+                        class="form-input"
+                        placeholder="e.g., unstop, files, github"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="mcp-type">Type</label>
+                    <select id="mcp-type" class="form-input" onchange="updateMCPTypeFields()" required>
+                        <option value="stdio">Stdio (Local)</option>
+                        <option value="http">HTTP/SSE (Remote)</option>
+                    </select>
+                </div>
+
+                <!-- STDIO Fields -->
+                <div id="stdio-fields">
+                    <div class="form-group">
+                        <label for="mcp-command">Command</label>
+                        <input 
+                            type="text" 
+                            id="mcp-command" 
+                            class="form-input"
+                            placeholder="e.g., uv, python, node"
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mcp-args">Arguments (JSON array)</label>
+                        <textarea 
+                            id="mcp-args" 
+                            class="form-input"
+                            placeholder='["run", "server.py"]'
+                            style="resize: vertical; min-height: 80px;"
+                            required>["run", "server.py"]</textarea>
+                    </div>
+                </div>
+
+                <!-- HTTP Fields -->
+                <div id="http-fields" style="display: none;">
+                    <div class="form-group">
+                        <label for="mcp-url">Server URL</label>
+                        <input 
+                            type="url" 
+                            id="mcp-url" 
+                            class="form-input"
+                            placeholder="https://example.com/mcp">
+                    </div>
+                </div>
+
+                <div id="mcp-error" class="alert alert-error" style="display: none;"></div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Connect</button>
+                    <button type="button" class="btn-secondary" onclick="closeMCPModal()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="../js/api.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/mcp.js"></script>
+    <script src="../js/chat.js"></script>
+    <script src="../js/ui.js"></script>
+    <script src="../js/main.js"></script>
+</body>
+</html>
